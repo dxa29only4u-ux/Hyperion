@@ -181,9 +181,18 @@ patch("upstream/crates/android-ffi/src/controller.rs", [
                         )
                     })
                     .join()
-                    .unwrap_or_else(|_| Err(mdm_extract::Error::Damaged(
-                        "remote ZIP OS worker panicked".to_string()
-                    )))
+                    .unwrap_or_else(|panic| {
+                        let detail = if let Some(message) = panic.downcast_ref::<String>() {
+                            message.clone()
+                        } else if let Some(message) = panic.downcast_ref::<&'static str>() {
+                            (*message).to_string()
+                        } else {
+                            "non-string panic payload".to_string()
+                        };
+                        Err(mdm_extract::Error::Damaged(format!(
+                            "remote ZIP OS worker panic: {detail}"
+                        )))
+                    })
                 });
 
                 let mut previous_bytes = 0u64;
