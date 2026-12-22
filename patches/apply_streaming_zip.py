@@ -87,8 +87,8 @@ patch("upstream/crates/android-ffi/src/controller.rs", [
         1, "store streaming flag on download",
     ),
     (
-        "            item.cookie.clone(),\n            cfg_base_dir,",
-        "            item.cookie.clone(),\n            item.stream_zip,\n            cfg_base_dir,",
+        "                item.cookie.clone(),\n                base,",
+        "                item.cookie.clone(),\n                item.stream_zip,\n                base,",
         1, "capture streaming flag",
     ),
     (
