@@ -3,7 +3,7 @@ name: Hyperion Android Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "feature/streaming-zip-range"]
     paths:
       - "patches/**"
       - "assets/**"
@@ -59,6 +59,10 @@ jobs:
 
       - name: Apply Ookla-style download speed indicator
         run: python ../patches/apply_ookla_speed_indicator.py
+        working-directory: source
+
+      - name: Apply HTTP Range ZIP streaming extraction
+        run: python ../patches/apply_streaming_zip.py
         working-directory: source
 
       - name: Set up Java 21
