@@ -3,7 +3,7 @@
 
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
@@ -354,8 +354,8 @@ fn locate_central_directory(
             return Err(io::Error::other("multi-disk ZIP64 archives are not supported"));
         }
         central_end = zip64_offset;
-    } else if entries16 == u16::MAX
-        || disk_entries == u16::MAX
+    } else if entries16 == u16::MAX as u64
+        || disk_entries == u16::MAX as u64
         || size32 == u32::MAX as u64
         || offset32 == u32::MAX as u64
     {
