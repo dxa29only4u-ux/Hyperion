@@ -18,7 +18,7 @@ use zip::ZipArchive;
 use crate::safe::{self, Limits, Staging, Writer};
 use crate::{Error, Report, Subfolder};
 
-const RANGE_CACHE_BYTES: u64 = 256 * 1024;
+const RANGE_CACHE_BYTES: u64 = 1024 * 1024;
 const MAX_CENTRAL_DIRECTORY_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_ZIP_ENTRIES: usize = 100_000;
 const MAX_WORKERS: usize = 30;
@@ -112,7 +112,7 @@ impl RemoteSource {
         progress.total.store(total, Ordering::Relaxed);
         progress.downloaded.fetch_add(1, Ordering::Relaxed);
 
-        let tail_len = total.min(65_557);
+        let tail_len = total.min(65_685);
         let tail_start = total - tail_len;
         let tail = fetch_range(
             &client,
@@ -485,10 +485,14 @@ struct BudgetReader<'a> {
     inner: &'a mut dyn Read,
     used: Arc<AtomicU64>,
     limit: u64,
+    cancel: CancellationToken,
 }
 
 impl Read for BudgetReader<'_> {
     fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+        if self.cancel.is_cancelled() {
+            return Err(io::Error::new(io::ErrorKind::ConnectionAborted, "cancelled"));
+        }
         let n = self.inner.read(output)?;
         if n > 0 {
             let previous = self.used.fetch_add(n as u64, Ordering::Relaxed);
@@ -700,6 +704,7 @@ pub fn extract_remote_zip(
                         inner: &mut entry,
                         used: used.clone(),
                         limit,
+                        cancel: cancel.clone(),
                     };
                     writer
                         .file(&meta.name, Some(meta.size), &mut budget, meta.mode)
