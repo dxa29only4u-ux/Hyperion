@@ -235,6 +235,14 @@ patch("upstream/crates/android-ffi/src/controller.rs", [
     ),
 ])
 
+patch("upstream/crates/android-ffi/src/controller.rs", [
+    (
+        "                    existing.url = url;\\n",
+        "                    existing.url = url;\\n                    existing.stream_zip = stream_zip;\\n                    existing.max_connections = clamped_conns;\\n",
+        1, "update ZIP mode when reusing a failed or paused download",
+    ),
+])
+
 patch("android/app/src/main/java/com/hyperstream/downloadmanager/core/MdmModels.kt", [
     (
         '    @SerialName("max_connections") val maxConnections: Int = 128,\n    @SerialName("country_code") val countryCode: String? = null,\n',
