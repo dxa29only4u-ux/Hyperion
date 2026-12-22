@@ -3,9 +3,9 @@
 
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
@@ -73,7 +73,7 @@ impl RemoteSource {
     ) -> Result<Arc<Self>, Error> {
         let client = Client::builder()
             .redirect(reqwest::redirect::Policy::limited(10))
-            .timeout(Duration::from_secs(60))
+            .timeout(Duration::from_secs(20))
             .build()
             .map_err(|e| Error::Damaged(format!("HTTP client: {e}")))?;
 
@@ -659,8 +659,10 @@ pub fn extract_remote_zip(
     let next = Arc::new(AtomicUsize::new(0));
     let used = Arc::new(AtomicU64::new(0));
     let files = Arc::new(files);
-    let mut written_total = 0u64;
     let mut renamed_total = 0u64;
+    for worker_id in 0..workers {
+        fs::create_dir_all(workdir.0.join(format!("worker-{worker_id}")))?;
+    }
 
     let (worker_written, worker_skipped, worker_error) = thread::scope(|scope| {
         let mut handles = Vec::new();
@@ -672,8 +674,6 @@ pub fn extract_remote_zip(
             let used = used.clone();
             let cancel = cancel.clone();
             let root = workdir.0.join(format!("worker-{worker_id}"));
-            let _ = fs::create_dir_all(&root);
-
             handles.push(scope.spawn(move || -> Result<(u64, Vec<(String, &'static str)>), String> {
                 let mut zip = ZipArchive::new(source.reader()).map_err(|e| e.to_string())?;
                 let mut writer = Writer::new(
@@ -737,7 +737,6 @@ pub fn extract_remote_zip(
     if let Some(message) = worker_error {
         return Err(Error::Damaged(message));
     }
-    written_total = worker_written;
     skipped.extend(worker_skipped);
 
     for worker_id in 0..workers {
@@ -748,7 +747,7 @@ pub fn extract_remote_zip(
     let mut on_file = |_path: &Path| {};
     let (mut report, placed) = staging.place(archive_base_name, Subfolder::Smart, &mut on_file)?;
     report.files = placed;
-    report.bytes = written_total;
+    report.bytes = worker_written;
     report.skipped = skipped;
     report.renamed = report.renamed.saturating_add(renamed_total);
     progress.downloaded.store(source.total, Ordering::Relaxed);
