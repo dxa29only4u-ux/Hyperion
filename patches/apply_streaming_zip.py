@@ -165,16 +165,25 @@ patch("upstream/crates/android-ffi/src/controller.rs", [
                 let task_cancel = cancel_token.clone();
                 let task_url = parsed_url.to_string();
                 let worker_count = max_conns.clamp(1, 30) as usize;
+                // reqwest::blocking must run on a plain OS thread with no Tokio
+                // runtime context. spawn_blocking itself carries the runtime handle,
+                // which can panic inside reqwest's internal event-loop thread.
                 let task = tokio::task::spawn_blocking(move || {
-                    mdm_extract::extract_remote_zip(
-                        &task_url,
-                        headers,
-                        &dest_dir,
-                        &archive_base,
-                        worker_count,
-                        task_cancel,
-                        task_progress,
-                    )
+                    std::thread::spawn(move || {
+                        mdm_extract::extract_remote_zip(
+                            &task_url,
+                            headers,
+                            &dest_dir,
+                            &archive_base,
+                            worker_count,
+                            task_cancel,
+                            task_progress,
+                        )
+                    })
+                    .join()
+                    .unwrap_or_else(|_| Err(mdm_extract::Error::Damaged(
+                        "remote ZIP OS worker panicked".to_string()
+                    )))
                 });
 
                 let mut previous_bytes = 0u64;
