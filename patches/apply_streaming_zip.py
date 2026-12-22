@@ -237,8 +237,8 @@ patch("upstream/crates/android-ffi/src/controller.rs", [
 
 patch("android/app/src/main/java/com/hyperstream/downloadmanager/core/MdmModels.kt", [
     (
-        '    @SerialName("max_connections") val maxConnections: Int = 128,\n',
-        '    @SerialName("max_connections") val maxConnections: Int = 128,\n    @SerialName("stream_zip") val streamZip: Boolean = false,\n',
+        '    @SerialName("max_connections") val maxConnections: Int = 128,\n    @SerialName("country_code") val countryCode: String? = null,\n',
+        '    @SerialName("max_connections") val maxConnections: Int = 128,\n    @SerialName("stream_zip") val streamZip: Boolean = false,\n    @SerialName("country_code") val countryCode: String? = null,\n',
         1, "decode streaming ZIP state",
     ),
 ])
