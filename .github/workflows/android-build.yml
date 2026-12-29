@@ -61,6 +61,10 @@ jobs:
         run: python ../patches/apply_ookla_speed_indicator.py
         working-directory: source
 
+      - name: Enable automatic archive extraction
+        run: python ../patches/apply_auto_extract.py
+        working-directory: source
+
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
